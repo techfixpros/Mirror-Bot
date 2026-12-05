@@ -7,6 +7,7 @@ use Bot::BasicBot;
 use Data::Dumper;
 use HTTP::Date;
 use POE;
+use POE::Component::IRC::Plugin::CTCP;
 use Tools;
 use Time::HiRes qw/time sleep/;
 use URI::Escape;
@@ -410,6 +411,18 @@ sub connected {
 	
 	eval {
 		$self->log_debug( "in connected()\n" );
+		
+		# Answer CTCP VERSION, SOURCE, USERINFO etc. CTCP requests never reach
+		# said(): POE::Component::IRC reports them as separate events.
+		my $irc = $self->pocoirc();
+		if (!$irc->plugin_get('CTCP')) {
+			my $v = $self->{version} || get_version();
+			$irc->plugin_add( 'CTCP', POE::Component::IRC::Plugin::CTCP->new(
+				version  => 'Mirror-Bot v' . $v->{Major} . '-' . $v->{Minor} . ' (' . $v->{Branch} . ')',
+				source   => 'https://github.com/techfixpros/Mirror-Bot',
+				userinfo => 'Mirror-Bot',
+			) );
+		}
 		
 		if ($self->{params}->{password}) {
 			$self->log_debug( "Trying to idenify ourselves with NickServ (".$self->{params}->{nick}.")\n" );
